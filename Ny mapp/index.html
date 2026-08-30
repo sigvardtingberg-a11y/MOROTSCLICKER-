@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥕 Morotsclicker</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #8ee879, #4fc3f7);
+        min-height: 100vh;
+        color: #222;
+    }
+
+    header {
+        background: rgba(255,255,255,0.9);
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 42px;
+    }
+
+    #count {
+        font-size: 34px;
+        font-weight: bold;
+    }
+
+    .game {
+        max-width: 1000px;
+        margin: auto;
+        padding: 25px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+    }
+
+    .box {
+        background: rgba(255,255,255,0.92);
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+
+    .carrot {
+        font-size: 180px;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.1s;
+    }
+
+    .carrot:hover {
+        transform: scale(1.08);
+    }
+
+    .carrot:active {
+        transform: scale(0.85);
+    }
+
+    .upgrade {
+        width: 100%;
+        padding: 15px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 14px;
+        background: #ffb347;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        text-align: left;
+    }
+
+    .upgrade:hover {
+        background: #ffcc80;
+        transform: scale(1.02);
+    }
+
+    .upgrade:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .stats {
+        font-size: 18px;
+        line-height: 1.8;
+    }
+
+    .achievement {
+        padding: 10px;
+        margin: 8px 0;
+        border-radius: 10px;
+        background: #ddd;
+    }
+
+    .unlocked {
+        background: #ffe082;
+        font-weight: bold;
+    }
+
+    .save {
+        text-align: center;
+        padding: 15px;
+    }
+
+    .save button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        margin: 5px;
+    }
+
+    @media (max-width: 700px) {
+        .game {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🥕 Morotsclicker</h1>
+    <div>🥕 <span id="count">0</span> morötter</div>
+    <div>⚡ <span id="perSecond">0</span> morötter/sekund</div>
+</header>
+
+<div class="game">
+
+    <!-- KLICKA -->
+    <div class="box">
+        <h2>🥕 Odla!</h2>
+
+        <div class="carrot" id="carrot">🥕</div>
+
+        <p style="text-align:center;">
+            Klicka på moroten för att få morötter!
+        </p>
+    </div>
+
+    <!-- BUTIK -->
+    <div class="box">
+        <h2>🏪 Butik</h2>
+
+        <button class="upgrade" id="farmButton" onclick="buyFarm()"></button>
+
+        <button class="upgrade" id="machineButton" onclick="buyMachine()"></button>
+
+        <button class="upgrade" id="tractorButton" onclick="buyTractor()"></button>
+
+        <button class="upgrade" id="fertilizerButton" onclick="buyFertilizer()"></button>
+
+        <button class="upgrade" id="factoryButton" onclick="buyFactory()"></button>
+    </div>
+
+    <!-- STATISTIK -->
+    <div class="box">
+        <h2>📊 Statistik</h2>
+
+        <div class="stats">
+            🖱️ Totala klick: <span id="clicks">0</span><br>
+            🥕 Totalt tjänat: <span id="totalEarned">0</span><br>
+            ⚡ Per sekund: <span id="perSecond2">0</span><br>
+            🏆 Achievements: <span id="achievementCount">0</span>
+        </div>
+
+        <div class="save">
+            <button onclick="saveGame()">💾 Spara</button>
+            <button onclick="resetGame()">🗑️ Börja om</button>
+        </div>
+    </div>
+
+    <!-- ACHIEVEMENTS -->
+    <div class="box">
+        <h2>🏆 Achievements</h2>
+
+        <div id="achievements"></div>
+    </div>
+
+</div>
+
+<script>
+
+let carrots = 0;
+let perSecond = 0;
+let clicks = 0;
+let totalEarned = 0;
+
+/* PRISER */
+
+let farmCost = 50;
+let machineCost = 250;
+let tractorCost = 1000;
+let fertilizerCost = 5000;
+let factoryCost = 25000;
+
+/* ACHIEVEMENTS */
+
+let achievements = [
+    {
+        name: "🥕 Första moroten",
+        goal: 1,
+        unlocked: false
+    },
+    {
+        name: "🥕 Morotsälskare",
+        goal: 100,
+        unlocked: false
+    },
+    {
+        name: "🥕 Morotsproffs",
+        goal: 1000,
+        unlocked: false
+    },
+    {
+        name: "🥕 Morotsmiljonär",
+        goal: 1000000,
+        unlocked: false
+    }
+];
+
+/* KLICKA PÅ MOROTEN */
+
+document.getElementById("carrot").onclick = function() {
+
+    carrots++;
+    clicks++;
+    totalEarned++;
+
+    checkAchievements();
+    update();
+};
+
+/* UPGRADERINGAR */
+
+function buyFarm() {
+
+    if (carrots >= farmCost) {
+
+        carrots -= farmCost;
+        perSecond += 1;
+
+        farmCost = Math.floor(farmCost * 1.5);
+
+        update();
+    }
+}
+
+function buyMachine() {
+
+    if (carrots >= machineCost) {
+
+        carrots -= machineCost;
+        perSecond += 5;
+
+        machineCost = Math.floor(machineCost * 1.5);
+
+        update();
+    }
+}
+
+function buyTractor() {
+
+    if (carrots >= tractorCost) {
+
+        carrots -= tractorCost;
+        perSecond += 25;
+
+        tractorCost = Math.floor(tractorCost * 1.6);
+
+        update();
+    }
+}
+
+function buyFertilizer() {
+
+    if (carrots >= fertilizerCost) {
+
+        carrots -= fertilizerCost;
+        perSecond += 100;
+
+        fertilizerCost = Math.floor(fertilizerCost * 1.7);
+
+        update();
+    }
+}
+
+function buyFactory() {
+
+    if (carrots >= factoryCost) {
+
+        carrots -= factoryCost;
+        perSecond += 500;
+
+        factoryCost = Math.floor(factoryCost * 2);
+
+        update();
+    }
+}
+
+/* GOLDEN CARROT */
+
+setInterval(function() {
+
+    if (Math.random() < 0.03) {
+
+        carrots += 100;
+
+        totalEarned += 100;
+
+        alert("✨ GYLLENE MOROT! +100 morötter!");
+
+        update();
+    }
+
+}, 1000);
+
+/* MORÖTTER PER SEKUND */
+
+setInterval(function() {
+
+    carrots += perSecond;
+    totalEarned += perSecond;
+
+    checkAchievements();
+    update();
+
+}, 1000);
+
+/* ACHIEVEMENTS */
+
+function checkAchievements() {
+
+    achievements.forEach(function(achievement) {
+
+        if (!achievement.unlocked &&
+            totalEarned >= achievement.goal) {
+
+            achievement.unlocked = true;
+
+            alert("🏆 Achievement upplåst!\n" + achievement.name);
+        }
+
+    });
+
+    showAchievements();
+}
+
+/* VISA ACHIEVEMENTS */
+
+function showAchievements() {
+
+    let area = document.getElementById("achievements");
+
+    area.innerHTML = "";
+
+    achievements.forEach(function(achievement) {
+
+        let div = document.createElement("div");
+
+        div.className = "achievement";
+
+        if (achievement.unlocked) {
+            div.className += " unlocked";
+            div.innerHTML = "✅ " + achievement.name;
+        } else {
+            div.innerHTML =
+                "🔒 " +
+                achievement.name +
+                " – " +
+                achievement.goal +
+                " morötter";
+        }
+
+        area.appendChild(div);
+    });
+
+    let unlocked = achievements.filter(a => a.unlocked).length;
+
+    document.getElementById("achievementCount").textContent =
+        unlocked + "/" + achievements.length;
+}
+
+/* UPPDATERA SIDAN */
+
+function update() {
+
+    document.getElementById("count").textContent =
+        Math.floor(carrots);
+
+    document.getElementById("perSecond").textContent =
+        perSecond;
+
+    document.getElementById("perSecond2").textContent =
+        perSecond;
+
+    document.getElementById("clicks").textContent =
+        clicks;
+
+    document.getElementById("totalEarned").textContent =
+        Math.floor(totalEarned);
+
+    document.getElementById("farmButton").textContent =
+        "🌱 Morotsodling | +" +
+        "1/sek | " +
+        farmCost +
+        " 🥕";
+
+    document.getElementById("machineButton").textContent =
+        "⚙️ Morotsmaskin | +" +
+        "5/sek | " +
+        machineCost +
+        " 🥕";
+
+    document.getElementById("tractorButton").textContent =
+        "🚜 Traktor | +" +
+        "25/sek | " +
+        tractorCost +
+        " 🥕";
+
+    document.getElementById("fertilizerButton").textContent =
+        "🧪 Supergödsel | +" +
+        "100/sek | " +
+        fertilizerCost +
+        " 🥕";
+
+    document.getElementById("factoryButton").textContent =
+        "🏭 Morotsfabrik | +" +
+        "500/sek | " +
+        factoryCost +
+        " 🥕";
+
+    showAchievements();
+}
+
+/* SPARA */
+
+function saveGame() {
+
+    let game = {
+
+        carrots: carrots,
+        perSecond: perSecond,
+        clicks: clicks,
+        totalEarned: totalEarned,
+
+        farmCost: farmCost,
+        machineCost: machineCost,
+        tractorCost: tractorCost,
+        fertilizerCost: fertilizerCost,
+        factoryCost: factoryCost,
+
+        achievements: achievements
+    };
+
+    localStorage.setItem(
+        "morotsclickerSave",
+        JSON.stringify(game)
+    );
+}
+
+/* LADDA SPELET */
+
+function loadGame() {
+
+    let saved = localStorage.getItem(
+        "morotsclickerSave"
+    );
+
+    if (!saved) return;
+
+    let game = JSON.parse(saved);
+
+    carrots = game.carrots || 0;
+    perSecond = game.perSecond || 0;
+    clicks = game.clicks || 0;
+    totalEarned = game.totalEarned || 0;
+
+    farmCost = game.farmCost || 50;
+    machineCost = game.machineCost || 250;
+    tractorCost = game.tractorCost || 1000;
+    fertilizerCost = game.fertilizerCost || 5000;
+    factoryCost = game.factoryCost || 25000;
+
+    if (game.achievements) {
+        achievements = game.achievements;
+    }
+}
+
+/* BÖRJA OM */
+
+function resetGame() {
+
+    let answer = confirm(
+        "Är du säker på att du vill börja om?"
+    );
+
+    if (answer) {
+
+        localStorage.removeItem(
+            "morotsclickerSave"
+        );
+
+        location.reload();
+    }
+}
+
+/* AUTOSPARA */
+
+setInterval(function() {
+    saveGame();
+}, 5000);
+
+/* STARTA */
+
+loadGame();
+update();
+
+</script>
+
+</body>
+</html>
